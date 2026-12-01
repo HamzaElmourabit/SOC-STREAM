@@ -8,3 +8,7 @@ kafka-python>=2.0.2,<3.0
 
 # Configuration
 python-dotenv>=1.0,<2.0
+
+# Spark Structured Streaming
+pyspark>=4.0,<5.0
+pytest>=8.0,<9.0

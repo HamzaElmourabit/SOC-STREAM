@@ -82,4 +82,41 @@ L'analyse et la préparation initiale du dataset CIC-IDS2017 ainsi que les premi
 
 ## Exécution
 
-Les instructions de déploiement seront complétées au fur et à mesure de la mise en place du fichier `docker-compose.yml`.
+1. Copier le modèle de configuration :
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+2. Remplacer les valeurs `change-me-*` dans `.env` par des secrets locaux.
+3. Démarrer Kafka et NiFi :
+   ```powershell
+   docker compose up -d kafka nifi
+   ```
+4. Vérifier les services :
+   ```powershell
+   docker compose ps
+   docker compose logs -f kafka
+   ```
+5. Ouvrir NiFi sur <https://localhost:8443/nifi>, puis se connecter avec les identifiants définis dans `.env`.
+6. Valider Kafka et publier les événements préparés :
+   ```powershell
+   docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:19092 --list
+   .\.venv\Scripts\python.exe ingestion\producer\producer.py
+   ```
+
+   ## Pipeline Spark
+
+   Après avoir démarré Kafka, installer Java 17 si nécessaire :
+
+   ```powershell
+   winget install --id EclipseAdoptium.Temurin.17.JDK --exact
+   ```
+
+   Fermer puis rouvrir le terminal afin de charger `JAVA_HOME`. Sur Windows, le chemin doit pointer vers le dossier JDK 17 installé (par défaut `C:\Program Files\Eclipse Adoptium\...-hotspot`). Puis lancer le traitement Structured Streaming :
+
+   ```powershell
+   & .\.venv\Scripts\python.exe streaming\stream_processor.py
+   ```
+
+   Les sorties locales sont écrites dans `storage/bronze`, `storage/silver` et `storage/gold`, avec les points de reprise dans `checkpoints/spark`.
+
+Les valeurs de `.env` ne sont pas versionnées. Kafka reste accessible depuis l'hôte sur `localhost:9092`; les autres conteneurs utilisent `kafka:19092`.
