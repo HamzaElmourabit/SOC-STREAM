@@ -17,11 +17,15 @@ Vue synthétique :
 ```text
 CIC-IDS2017 (CSV)
        |
-Python Producer / NiFi
-       |
-Kafka — network-events
-       |
-Spark Structured Streaming
+Préparation des JSONL
+       |                              |
+Python Producer                     NiFi
+       |                              |
+Kafka: network-events       Kafka: nifi-network-events
+       \                              /
+        \-- topic configuré pour Spark
+                       |
+           Spark Structured Streaming
        |
 MinIO + Apache Iceberg
   Bronze -> Silver -> Gold
@@ -103,20 +107,34 @@ L'analyse et la préparation initiale du dataset CIC-IDS2017 ainsi que les premi
    .\.venv\Scripts\python.exe ingestion\producer\producer.py
    ```
 
-   ## Pipeline Spark
+## Pipeline Spark
 
-   Après avoir démarré Kafka, installer Java 17 si nécessaire :
+Après avoir démarré Kafka, installer Java 17 si nécessaire :
 
-   ```powershell
-   winget install --id EclipseAdoptium.Temurin.17.JDK --exact
-   ```
+```powershell
+winget install --id EclipseAdoptium.Temurin.17.JDK --exact
+```
 
-   Fermer puis rouvrir le terminal afin de charger `JAVA_HOME`. Sur Windows, le chemin doit pointer vers le dossier JDK 17 installé (par défaut `C:\Program Files\Eclipse Adoptium\...-hotspot`). Puis lancer le traitement Structured Streaming :
+Fermer puis rouvrir le terminal afin de charger `JAVA_HOME`. Sur Windows,
+`JAVA_HOME` doit pointer vers le dossier du JDK 17 installé (par défaut sous
+`C:\Program Files\Eclipse Adoptium\...-hotspot`).
 
-   ```powershell
-   & .\.venv\Scripts\python.exe streaming\stream_processor.py
-   ```
+Un seul processus Spark Structured Streaming doit traiter ces topics à la fois.
+Vérifier qu'aucune application n'est déjà active avant de lancer une commande.
+Sans argument, Spark consomme `KAFKA_TOPIC` (par défaut `network-events`) et
+utilise `storage/bronze`, `storage/silver`, `storage/gold`,
+`storage/quarantine` et `checkpoints/spark`.
 
-   Les sorties locales sont écrites dans `storage/bronze`, `storage/silver` et `storage/gold`, avec les points de reprise dans `checkpoints/spark`.
+Pour traiter le topic NiFi, la commande Spark de référence consomme
+`nifi-network-events` avec des chemins et un checkpoint distincts :
+
+```powershell
+& .\.venv\Scripts\python.exe streaming\stream_processor.py --topic nifi-network-events --checkpoint checkpoints\spark_nifi --bronze storage\nifi\bronze --silver storage\nifi\silver --gold storage\nifi\gold --quarantine storage\nifi\quarantine
+```
+
+Cette commande est une référence de configuration, pas une commande à lancer si
+le processus Spark correspondant est déjà actif. Ne réutilisez pas un checkpoint
+avec un autre topic ou d'autres chemins de sortie sans planifier un rejeu et
+valider ses effets sur les données existantes.
 
 Les valeurs de `.env` ne sont pas versionnées. Kafka reste accessible depuis l'hôte sur `localhost:9092`; les autres conteneurs utilisent `kafka:19092`.

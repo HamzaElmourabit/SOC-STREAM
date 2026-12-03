@@ -11,6 +11,9 @@ logs/
 storage/bronze/*
 storage/silver/*
 storage/gold/*
+storage/quarantine/
+storage/nifi/
+storage/minio/
 # Local dataset backups
 data/samples_backup_*/
 data/samples_before_cleaning_*/
