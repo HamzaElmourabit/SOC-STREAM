@@ -16,9 +16,13 @@ Ce choix évite de maintenir deux implémentations métier distinctes batch et s
 
 ```mermaid
 flowchart LR
-    A["CIC-IDS2017<br/>8 CSV"] --> B["Python Producer / NiFi"]
+    A["CIC-IDS2017<br/>CSV"] --> P["Préparation JSONL"]
+    P --> B["Python Producer"]
+    P --> N["NiFi"]
     B --> C["Kafka<br/>network-events"]
-    C --> D["Spark Structured Streaming"]
+    N --> C2["Kafka<br/>nifi-network-events"]
+    C --> D["Spark Structured Streaming<br/>topic configuré"]
+    C2 --> D
     C -. "rejeu depuis le journal" .-> D
     D --> E["Bronze<br/>Iceberg sur MinIO"]
     E --> F["Silver<br/>nettoyage, typage,<br/>déduplication + qualité"]
@@ -44,8 +48,9 @@ flowchart LR
 | Composant | Responsabilité dans SOC-STREAM |
 |---|---|
 | CIC-IDS2017 | Source historique de flux réseau labellisés |
-| Python Producer / NiFi | Lecture des CSV, normalisation minimale et publication progressive |
-| Kafka | Transport, tampon et journal des événements ; topic principal `network-events` |
+| Python Producer | Lecture des JSONL préparés et publication progressive sur `network-events` |
+| NiFi | Lecture des JSONL préparés et publication sur `nifi-network-events` |
+| Kafka | Transport, tampon et journal des événements sur les topics d'ingestion configurés |
 | Spark Structured Streaming | Consommation Kafka, parsing, transformations et écriture des couches |
 | MinIO | Stockage objet compatible S3 des fichiers de données |
 | Apache Iceberg | Format de tables du Lakehouse et gestion des métadonnées/snapshots |
@@ -103,6 +108,16 @@ Le scoring produit une prédiction et, selon un seuil ou une règle explicitemen
 ## 8. Déploiement local
 
 Docker Compose sert à lancer les services nécessaires sur Windows 11 avec Docker Desktop. Le déploiement doit rester progressif : démarrer d'abord Kafka et MinIO, valider l'ingestion et Bronze, puis ajouter Spark/Iceberg, la qualité, le ML, PostgreSQL et les interfaces. Les versions, ports, volumes et variables d'environnement seront consignés dans le fichier `docker-compose.yml`.
+
+Le producteur Python utilise `network-events` par défaut, tandis que le flow NiFi
+publie sur `nifi-network-events`. Le processeur Spark prend le topic choisi via
+`--topic` ou `KAFKA_TOPIC`. L'exécution NiFi déjà en place utilise
+`checkpoints/spark_nifi` et `storage/nifi/{bronze,silver,gold,quarantine}`;
+l'exécution par défaut du producteur utilise `checkpoints/spark` et
+`storage/{bronze,silver,gold,quarantine}`. Ces chemins et checkpoints sont
+distincts pour préserver les sorties et l'état de reprise de chaque flux. Ne
+pas démarrer une seconde application Spark ni réutiliser un checkpoint avec une
+configuration de source différente.
 
 ## 9. Limites et points de vigilance
 
