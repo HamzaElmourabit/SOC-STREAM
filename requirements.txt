@@ -12,3 +12,6 @@ python-dotenv>=1.0,<2.0
 # Spark Structured Streaming
 pyspark>=4.0,<5.0
 pytest>=8.0,<9.0
+# Data Quality
+great-expectations>=1.25,<2.0
+pyarrow>=26.0,<27.0
