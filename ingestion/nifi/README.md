@@ -73,6 +73,39 @@ no Kafka messages, datasets, or checkpoints were deleted. The flow export is
 kept outside the repository. Provisioning still does not remove stale
 connections automatically.
 
+### Validate the Medallion layers
+
+From the repository root, validate the Spark outputs under `storage\nifi`.
+These checks are read-only for the layer data and Spark checkpoints; each
+command writes a CSV report under `data_quality\reports`:
+
+```powershell
+& .\.venv\Scripts\python.exe -m data_quality.validate_bronze
+& .\.venv\Scripts\python.exe -m data_quality.validate_silver
+& .\.venv\Scripts\python.exe -m data_quality.validate_gold
+& .\.venv\Scripts\python.exe -m data_quality.validate_quarantine
+```
+
+Bronze JSONL is checked for its required schema, Kafka metadata, retained raw
+payload, known rejection reasons, and key consistency. Repeated `event_id`
+values are allowed in Bronze audit data. Silver, Gold, and Quarantine Parquet
+are checked for their layer-specific schemas and integrity rules; Gold also
+requires unique `(window_start, window_end, Label)` keys and
+`attack_count + benign_count == event_count`. An empty Quarantine output is
+valid when its directory exists; missing Bronze, Silver, or Gold data fails
+validation.
+
+Reports:
+
+- `data_quality\reports\bronze_validation_report.csv`
+- `data_quality\reports\silver_validation_report.csv`
+- `data_quality\reports\gold_validation_report.csv`
+- `data_quality\reports\quarantine_validation_report.csv`
+
+Each command exits with a non-zero status when its validation fails. A failed
+Silver report is a quality finding, not a request to rewrite existing Parquet;
+inspect the report before deciding whether upstream processing needs a change.
+
 Check Kafka's topic offset and inspect a few records:
 
 ```powershell
