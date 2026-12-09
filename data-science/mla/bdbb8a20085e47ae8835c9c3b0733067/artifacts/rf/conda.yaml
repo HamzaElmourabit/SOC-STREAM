@@ -1,0 +1,9 @@
+channels:
+- conda-forge
+dependencies:
+- python=3.12.5
+- pip<=26.3
+- pip:
+  - mlflow==3.18.0
+  - pyspark==4.3.0
+name: mlflow-env

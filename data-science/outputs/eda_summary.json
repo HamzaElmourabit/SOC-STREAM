@@ -1,0 +1,57 @@
+{
+  "total_rows": 2830743,
+  "total_columns": 79,
+  "fwd_header_length_dup_identical": true,
+  "binary_counts": {
+    "BENIGN_0": 2273097,
+    "ATTACK_1": 557646
+  },
+  "label_counts": {
+    "BENIGN": 2273097,
+    "DoS Hulk": 231073,
+    "PortScan": 158930,
+    "DDoS": 128027,
+    "DoS GoldenEye": 10293,
+    "FTP-Patator": 7938,
+    "SSH-Patator": 5897,
+    "DoS slowloris": 5796,
+    "DoS Slowhttptest": 5499,
+    "Bot": 1966,
+    "Web Attack � Brute Force": 1507,
+    "Web Attack � XSS": 652,
+    "Infiltration": 36,
+    "Web Attack � Sql Injection": 21,
+    "Heartbleed": 11
+  },
+  "bad_value_columns": {
+    "Flow Bytes/s": 2867,
+    "Flow Packets/s": 2867
+  },
+  "constant_columns": [
+    "Bwd PSH Flags",
+    "Bwd URG Flags",
+    "Fwd Avg Bytes/Bulk",
+    "Fwd Avg Packets/Bulk",
+    "Fwd Avg Bulk Rate",
+    "Bwd Avg Bytes/Bulk",
+    "Bwd Avg Packets/Bulk",
+    "Bwd Avg Bulk Rate"
+  ],
+  "negative_min_columns": {
+    "Flow Duration": -13.0,
+    "Flow Bytes/s": -261000000.0,
+    "Flow Packets/s": -2000000.0,
+    "Flow IAT Mean": -13.0,
+    "Flow IAT Max": -13.0,
+    "Flow IAT Min": -14.0,
+    "Fwd IAT Min": -12.0,
+    "Fwd Header Length": -32212234632.0,
+    "Bwd Header Length": -1073741320.0,
+    "Fwd Header Length_dup_1": -32212234632.0,
+    "Init_Win_bytes_forward": -1.0,
+    "Init_Win_bytes_backward": -1.0,
+    "min_seg_size_forward": -536870661.0
+  },
+  "duplicate_rows": 308381,
+  "distinct_rows": 2522362
+}

@@ -1,0 +1,36 @@
+{
+  "run_id": "bdbb8a20085e47ae8835c9c3b0733067",
+  "run_name": "rf_tuned",
+  "params": {
+    "model_type": "Spark_RandomForestClassifier",
+    "numTrees": 50,
+    "maxDepth": 12,
+    "maxBins": 32,
+    "featureSubsetStrategy": "sqrt",
+    "use_class_weights": false,
+    "n_features": 77,
+    "train_rows": 2018533,
+    "test_rows": 503829,
+    "seed": 42
+  },
+  "metrics": {
+    "accuracy": 0.9972272338432285,
+    "precision_attack": 0.997082465019351,
+    "recall_attack": 0.9864282179967484,
+    "f1_attack": 0.9917267273491771,
+    "precision_benign": 0.9972561890561957,
+    "recall_benign": 0.9994152004907542,
+    "f1_benign": 0.998334527498179,
+    "f1_weighted": 0.9972212861161871,
+    "roc_auc": 0.9998011346076761,
+    "pr_auc": 0.9992074078239264,
+    "confusion_matrix": {
+      "tn": 418702,
+      "fp": 245,
+      "fn": 1152,
+      "tp": 83730
+    },
+    "total_test_samples": 503829
+  },
+  "train_time_sec": 324.19
+}
