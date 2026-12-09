@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+hadoop/
+.spark_mlflow_tmp/
+mlartifacts/
+mla/
+data/raw/*.zip
+data/raw/*.csv
+data/raw/MachineLearningCVE/
+data/processed/
+mlruns/
+mlflow.db
+models/
+outputs/
+*.log
