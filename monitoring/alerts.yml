@@ -1,0 +1,29 @@
+groups:
+  - name: soc-stream-platform
+    rules:
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus ne collecte plus {{ $labels.job }}"
+          description: "La cible {{ $labels.instance }} est indisponible depuis au moins deux minutes."
+
+      - alert: SocStreamServiceUnavailable
+        expr: probe_success{job=~"services-http|services-tcp"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Service SOC-STREAM indisponible : {{ $labels.service }}"
+          description: "La sonde de disponibilité échoue pour {{ $labels.instance }}."
+
+      - alert: KafkaHasNoBroker
+        expr: kafka_brokers < 1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Aucun broker Kafka disponible"
+          description: "Kafka Exporter ne voit aucun broker actif."

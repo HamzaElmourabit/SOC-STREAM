@@ -1,0 +1,5 @@
+# Optional ML dependencies. PySpark, NumPy, pandas, and python-dotenv are in ../requirements.txt.
+mlflow==3.18.1
+matplotlib>=3.8,<4
+seaborn>=0.13,<1
+scikit-learn>=1.6,<2

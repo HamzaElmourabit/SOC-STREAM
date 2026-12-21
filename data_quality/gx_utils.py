@@ -67,6 +67,44 @@ def run_expectations(
     return report_rows, bool(checkpoint_result.success)
 
 
+def load_iceberg_table(
+    table_name: str,
+    columns: tuple[str, ...] = (),
+) -> tuple[bool, pd.DataFrame]:
+    """Read an Iceberg table into a Pandas DataFrame via Spark."""
+    from streaming.stream_processor import (
+        create_spark_session,
+        ensure_minio_bucket,
+    )
+
+    ensure_minio_bucket()
+    spark = None
+    try:
+        spark = create_spark_session(f"SOC-STREAM Validate {table_name}")
+        if not spark.catalog.tableExists(table_name):
+            return False, pd.DataFrame(columns=list(columns))
+        dataframe = spark.table(table_name).toPandas()
+        return True, dataframe
+    finally:
+        if spark is not None:
+            spark.stop()
+
+
+def normalize_timestamp_columns(
+    dataframe: pd.DataFrame,
+    columns: tuple[str, ...],
+) -> pd.DataFrame:
+    """Convert Arrow/Spark datetime columns to tz-naive datetime64[ns]."""
+    if dataframe.empty:
+        return dataframe
+    normalized = dataframe.copy()
+    for column in columns:
+        if column in normalized:
+            series = pd.to_datetime(normalized[column], errors="coerce", utc=True)
+            normalized[column] = series.dt.tz_localize(None).astype("datetime64[ns]")
+    return normalized
+
+
 def write_validation_report(
     report_rows: list[dict],
     report_path: Path,

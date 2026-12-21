@@ -1,0 +1,191 @@
+check,column,success,unexpected_count
+expect_table_columns_to_match_ordered_list,"event_id, ACK Flag Count, act_data_pkt_fwd, Active Max, Active Mean, Active Min, Active Std, Average Packet Size, Avg Bwd Segment Size, Avg Fwd Segment Size, Bwd Avg Bulk Rate, Bwd Avg Bytes/Bulk, Bwd Avg Packets/Bulk, Bwd Header Length, Bwd IAT Max, Bwd IAT Mean, Bwd IAT Min, Bwd IAT Std, Bwd IAT Total, Bwd Packet Length Max, Bwd Packet Length Mean, Bwd Packet Length Min, Bwd Packet Length Std, Bwd Packets/s, Bwd PSH Flags, Bwd URG Flags, CWE Flag Count, Destination Port, Down/Up Ratio, ECE Flag Count, FIN Flag Count, Flow Bytes/s, Flow Duration, Flow IAT Max, Flow IAT Mean, Flow IAT Min, Flow IAT Std, Flow Packets/s, Fwd Avg Bulk Rate, Fwd Avg Bytes/Bulk, Fwd Avg Packets/Bulk, Fwd Header Length, Fwd Header Length.1, Fwd IAT Max, Fwd IAT Mean, Fwd IAT Min, Fwd IAT Std, Fwd IAT Total, Fwd Packet Length Max, Fwd Packet Length Mean, Fwd Packet Length Min, Fwd Packet Length Std, Fwd Packets/s, Fwd PSH Flags, Fwd URG Flags, Idle Max, Idle Mean, Idle Min, Idle Std, Init_Win_bytes_backward, Init_Win_bytes_forward, Max Packet Length, min_seg_size_forward, Min Packet Length, Packet Length Mean, Packet Length Std, Packet Length Variance, PSH Flag Count, RST Flag Count, Subflow Bwd Bytes, Subflow Bwd Packets, Subflow Fwd Bytes, Subflow Fwd Packets, SYN Flag Count, Total Backward Packets, Total Fwd Packets, Total Length of Bwd Packets, Total Length of Fwd Packets, URG Flag Count, Label, target, source_file, ingestion_timestamp, event_timestamp, processing_timestamp, kafka_key, topic, partition, offset, kafka_timestamp",True,
+expect_table_row_count_to_be_between,,True,
+expect_compound_columns_to_be_unique,"topic, partition, offset",True,0
+expect_column_values_to_not_be_null,event_id,True,0
+expect_column_values_to_be_of_type,event_id,True,
+expect_column_values_to_be_unique,event_id,True,0
+expect_column_values_to_not_be_null,ACK Flag Count,True,0
+expect_column_values_to_be_of_type,ACK Flag Count,True,
+expect_column_values_to_not_be_null,act_data_pkt_fwd,True,0
+expect_column_values_to_be_of_type,act_data_pkt_fwd,True,
+expect_column_values_to_not_be_null,Active Max,True,0
+expect_column_values_to_be_of_type,Active Max,True,
+expect_column_values_to_not_be_null,Active Mean,True,0
+expect_column_values_to_be_of_type,Active Mean,True,
+expect_column_values_to_not_be_null,Active Min,True,0
+expect_column_values_to_be_of_type,Active Min,True,
+expect_column_values_to_not_be_null,Active Std,True,0
+expect_column_values_to_be_of_type,Active Std,True,
+expect_column_values_to_not_be_null,Average Packet Size,True,0
+expect_column_values_to_be_of_type,Average Packet Size,True,
+expect_column_values_to_not_be_null,Avg Bwd Segment Size,True,0
+expect_column_values_to_be_of_type,Avg Bwd Segment Size,True,
+expect_column_values_to_not_be_null,Avg Fwd Segment Size,True,0
+expect_column_values_to_be_of_type,Avg Fwd Segment Size,True,
+expect_column_values_to_not_be_null,Bwd Avg Bulk Rate,True,0
+expect_column_values_to_be_of_type,Bwd Avg Bulk Rate,True,
+expect_column_values_to_not_be_null,Bwd Avg Bytes/Bulk,True,0
+expect_column_values_to_be_of_type,Bwd Avg Bytes/Bulk,True,
+expect_column_values_to_not_be_null,Bwd Avg Packets/Bulk,True,0
+expect_column_values_to_be_of_type,Bwd Avg Packets/Bulk,True,
+expect_column_values_to_not_be_null,Bwd Header Length,True,0
+expect_column_values_to_be_of_type,Bwd Header Length,True,
+expect_column_values_to_not_be_null,Bwd IAT Max,True,0
+expect_column_values_to_be_of_type,Bwd IAT Max,True,
+expect_column_values_to_not_be_null,Bwd IAT Mean,True,0
+expect_column_values_to_be_of_type,Bwd IAT Mean,True,
+expect_column_values_to_not_be_null,Bwd IAT Min,True,0
+expect_column_values_to_be_of_type,Bwd IAT Min,True,
+expect_column_values_to_not_be_null,Bwd IAT Std,True,0
+expect_column_values_to_be_of_type,Bwd IAT Std,True,
+expect_column_values_to_not_be_null,Bwd IAT Total,True,0
+expect_column_values_to_be_of_type,Bwd IAT Total,True,
+expect_column_values_to_not_be_null,Bwd Packet Length Max,True,0
+expect_column_values_to_be_of_type,Bwd Packet Length Max,True,
+expect_column_values_to_not_be_null,Bwd Packet Length Mean,True,0
+expect_column_values_to_be_of_type,Bwd Packet Length Mean,True,
+expect_column_values_to_not_be_null,Bwd Packet Length Min,True,0
+expect_column_values_to_be_of_type,Bwd Packet Length Min,True,
+expect_column_values_to_not_be_null,Bwd Packet Length Std,True,0
+expect_column_values_to_be_of_type,Bwd Packet Length Std,True,
+expect_column_values_to_not_be_null,Bwd Packets/s,True,0
+expect_column_values_to_be_of_type,Bwd Packets/s,True,
+expect_column_values_to_not_be_null,Bwd PSH Flags,True,0
+expect_column_values_to_be_of_type,Bwd PSH Flags,True,
+expect_column_values_to_not_be_null,Bwd URG Flags,True,0
+expect_column_values_to_be_of_type,Bwd URG Flags,True,
+expect_column_values_to_not_be_null,CWE Flag Count,True,0
+expect_column_values_to_be_of_type,CWE Flag Count,True,
+expect_column_values_to_not_be_null,Destination Port,True,0
+expect_column_values_to_be_of_type,Destination Port,True,
+expect_column_values_to_not_be_null,Down/Up Ratio,True,0
+expect_column_values_to_be_of_type,Down/Up Ratio,True,
+expect_column_values_to_not_be_null,ECE Flag Count,True,0
+expect_column_values_to_be_of_type,ECE Flag Count,True,
+expect_column_values_to_not_be_null,FIN Flag Count,True,0
+expect_column_values_to_be_of_type,FIN Flag Count,True,
+expect_column_values_to_not_be_null,Flow Bytes/s,True,0
+expect_column_values_to_be_of_type,Flow Bytes/s,True,
+expect_column_values_to_not_be_null,Flow Duration,True,0
+expect_column_values_to_be_of_type,Flow Duration,True,
+expect_column_values_to_not_be_null,Flow IAT Max,True,0
+expect_column_values_to_be_of_type,Flow IAT Max,True,
+expect_column_values_to_not_be_null,Flow IAT Mean,True,0
+expect_column_values_to_be_of_type,Flow IAT Mean,True,
+expect_column_values_to_not_be_null,Flow IAT Min,True,0
+expect_column_values_to_be_of_type,Flow IAT Min,True,
+expect_column_values_to_not_be_null,Flow IAT Std,True,0
+expect_column_values_to_be_of_type,Flow IAT Std,True,
+expect_column_values_to_not_be_null,Flow Packets/s,True,0
+expect_column_values_to_be_of_type,Flow Packets/s,True,
+expect_column_values_to_not_be_null,Fwd Avg Bulk Rate,True,0
+expect_column_values_to_be_of_type,Fwd Avg Bulk Rate,True,
+expect_column_values_to_not_be_null,Fwd Avg Bytes/Bulk,True,0
+expect_column_values_to_be_of_type,Fwd Avg Bytes/Bulk,True,
+expect_column_values_to_not_be_null,Fwd Avg Packets/Bulk,True,0
+expect_column_values_to_be_of_type,Fwd Avg Packets/Bulk,True,
+expect_column_values_to_not_be_null,Fwd Header Length,True,0
+expect_column_values_to_be_of_type,Fwd Header Length,True,
+expect_column_values_to_not_be_null,Fwd Header Length.1,True,0
+expect_column_values_to_be_of_type,Fwd Header Length.1,True,
+expect_column_values_to_not_be_null,Fwd IAT Max,True,0
+expect_column_values_to_be_of_type,Fwd IAT Max,True,
+expect_column_values_to_not_be_null,Fwd IAT Mean,True,0
+expect_column_values_to_be_of_type,Fwd IAT Mean,True,
+expect_column_values_to_not_be_null,Fwd IAT Min,True,0
+expect_column_values_to_be_of_type,Fwd IAT Min,True,
+expect_column_values_to_not_be_null,Fwd IAT Std,True,0
+expect_column_values_to_be_of_type,Fwd IAT Std,True,
+expect_column_values_to_not_be_null,Fwd IAT Total,True,0
+expect_column_values_to_be_of_type,Fwd IAT Total,True,
+expect_column_values_to_not_be_null,Fwd Packet Length Max,True,0
+expect_column_values_to_be_of_type,Fwd Packet Length Max,True,
+expect_column_values_to_not_be_null,Fwd Packet Length Mean,True,0
+expect_column_values_to_be_of_type,Fwd Packet Length Mean,True,
+expect_column_values_to_not_be_null,Fwd Packet Length Min,True,0
+expect_column_values_to_be_of_type,Fwd Packet Length Min,True,
+expect_column_values_to_not_be_null,Fwd Packet Length Std,True,0
+expect_column_values_to_be_of_type,Fwd Packet Length Std,True,
+expect_column_values_to_not_be_null,Fwd Packets/s,True,0
+expect_column_values_to_be_of_type,Fwd Packets/s,True,
+expect_column_values_to_not_be_null,Fwd PSH Flags,True,0
+expect_column_values_to_be_of_type,Fwd PSH Flags,True,
+expect_column_values_to_not_be_null,Fwd URG Flags,True,0
+expect_column_values_to_be_of_type,Fwd URG Flags,True,
+expect_column_values_to_not_be_null,Idle Max,True,0
+expect_column_values_to_be_of_type,Idle Max,True,
+expect_column_values_to_not_be_null,Idle Mean,True,0
+expect_column_values_to_be_of_type,Idle Mean,True,
+expect_column_values_to_not_be_null,Idle Min,True,0
+expect_column_values_to_be_of_type,Idle Min,True,
+expect_column_values_to_not_be_null,Idle Std,True,0
+expect_column_values_to_be_of_type,Idle Std,True,
+expect_column_values_to_not_be_null,Init_Win_bytes_backward,True,0
+expect_column_values_to_be_of_type,Init_Win_bytes_backward,True,
+expect_column_values_to_not_be_null,Init_Win_bytes_forward,True,0
+expect_column_values_to_be_of_type,Init_Win_bytes_forward,True,
+expect_column_values_to_not_be_null,Max Packet Length,True,0
+expect_column_values_to_be_of_type,Max Packet Length,True,
+expect_column_values_to_not_be_null,min_seg_size_forward,True,0
+expect_column_values_to_be_of_type,min_seg_size_forward,True,
+expect_column_values_to_not_be_null,Min Packet Length,True,0
+expect_column_values_to_be_of_type,Min Packet Length,True,
+expect_column_values_to_not_be_null,Packet Length Mean,True,0
+expect_column_values_to_be_of_type,Packet Length Mean,True,
+expect_column_values_to_not_be_null,Packet Length Std,True,0
+expect_column_values_to_be_of_type,Packet Length Std,True,
+expect_column_values_to_not_be_null,Packet Length Variance,True,0
+expect_column_values_to_be_of_type,Packet Length Variance,True,
+expect_column_values_to_not_be_null,PSH Flag Count,True,0
+expect_column_values_to_be_of_type,PSH Flag Count,True,
+expect_column_values_to_not_be_null,RST Flag Count,True,0
+expect_column_values_to_be_of_type,RST Flag Count,True,
+expect_column_values_to_not_be_null,Subflow Bwd Bytes,True,0
+expect_column_values_to_be_of_type,Subflow Bwd Bytes,True,
+expect_column_values_to_not_be_null,Subflow Bwd Packets,True,0
+expect_column_values_to_be_of_type,Subflow Bwd Packets,True,
+expect_column_values_to_not_be_null,Subflow Fwd Bytes,True,0
+expect_column_values_to_be_of_type,Subflow Fwd Bytes,True,
+expect_column_values_to_not_be_null,Subflow Fwd Packets,True,0
+expect_column_values_to_be_of_type,Subflow Fwd Packets,True,
+expect_column_values_to_not_be_null,SYN Flag Count,True,0
+expect_column_values_to_be_of_type,SYN Flag Count,True,
+expect_column_values_to_not_be_null,Total Backward Packets,True,0
+expect_column_values_to_be_of_type,Total Backward Packets,True,
+expect_column_values_to_not_be_null,Total Fwd Packets,True,0
+expect_column_values_to_be_of_type,Total Fwd Packets,True,
+expect_column_values_to_not_be_null,Total Length of Bwd Packets,True,0
+expect_column_values_to_be_of_type,Total Length of Bwd Packets,True,
+expect_column_values_to_not_be_null,Total Length of Fwd Packets,True,0
+expect_column_values_to_be_of_type,Total Length of Fwd Packets,True,
+expect_column_values_to_not_be_null,URG Flag Count,True,0
+expect_column_values_to_be_of_type,URG Flag Count,True,
+expect_column_values_to_not_be_null,Label,True,0
+expect_column_values_to_be_of_type,Label,True,
+expect_column_value_lengths_to_be_between,Label,True,0
+expect_column_values_to_not_be_null,target,True,0
+expect_column_values_to_be_of_type,target,True,
+expect_column_values_to_be_in_set,target,True,0
+expect_column_values_to_be_between,target,True,0
+expect_column_values_to_not_be_null,source_file,True,0
+expect_column_values_to_be_of_type,source_file,True,
+expect_column_value_lengths_to_be_between,source_file,True,0
+expect_column_values_to_not_be_null,ingestion_timestamp,True,0
+expect_column_values_to_be_of_type,ingestion_timestamp,True,
+expect_column_values_to_not_be_null,event_timestamp,True,0
+expect_column_values_to_be_of_type,event_timestamp,True,
+expect_column_values_to_not_be_null,processing_timestamp,True,0
+expect_column_values_to_be_of_type,processing_timestamp,True,
+expect_column_values_to_not_be_null,topic,True,0
+expect_column_values_to_be_of_type,topic,True,
+expect_column_values_to_not_be_null,partition,True,0
+expect_column_values_to_be_of_type,partition,True,
+expect_column_values_to_not_be_null,offset,True,0
+expect_column_values_to_be_of_type,offset,True,
+expect_column_values_to_not_be_null,kafka_timestamp,True,0
+expect_column_values_to_be_of_type,kafka_timestamp,True,
+expect_column_values_to_be_in_set,numeric_features_finite,True,0
+expect_column_values_to_be_in_set,target_matches_label,True,0
+expect_column_values_to_be_in_set,kafka_key_matches_event_id,True,0
+expect_column_values_to_be_in_set,ingestion_matches_event_timestamp,True,0

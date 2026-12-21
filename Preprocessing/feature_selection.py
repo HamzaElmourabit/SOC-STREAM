@@ -18,7 +18,16 @@ print("=" * 55)
 y = df["target"]
 labels = df["Label"]
 
-X = df.drop(columns=["event_id", "Label", "target"])
+X = df.drop(
+    columns=[
+        "event_id",
+        "Label",
+        "target",
+        "source_file",
+        "ingestion_timestamp",
+    ],
+    errors="ignore",
+)
 
 # 3. Remove constant features
 constant_cols = X.columns[

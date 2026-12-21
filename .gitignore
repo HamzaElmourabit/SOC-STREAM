@@ -14,6 +14,15 @@ storage/gold/*
 storage/quarantine/
 storage/nifi/
 storage/minio/
+# Local ML artifacts and experiment metadata
+ml/data/
+ml/models/
+ml/outputs/
+ml/artifacts/
+ml/mlflow.db
+ml/mlflow.db-shm
+ml/mlflow.db-wal
+ml/.spark_mlflow_tmp/
 # Local dataset backups
 data/samples_backup_*/
 data/samples_before_cleaning_*/

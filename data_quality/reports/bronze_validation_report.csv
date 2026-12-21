@@ -1,0 +1,15 @@
+check,column,success,unexpected_count
+expect_table_columns_to_match_set,,True,
+expect_table_row_count_to_be_between,,True,
+expect_compound_columns_to_be_unique,"topic, partition, offset",True,0
+expect_column_values_to_not_be_null,topic,True,0
+expect_column_value_lengths_to_be_between,topic,True,0
+expect_column_values_to_not_be_null,partition,True,0
+expect_column_values_to_be_between,partition,True,0
+expect_column_values_to_not_be_null,offset,True,0
+expect_column_values_to_be_between,offset,True,0
+expect_column_values_to_not_be_null,kafka_timestamp,True,0
+expect_column_values_to_be_in_set,event_id_present_or_rejected,True,0
+expect_column_values_to_be_in_set,raw_event_preserved_or_marked_malformed,True,0
+expect_column_values_to_be_in_set,rejection_reason_known,True,0
+expect_column_values_to_be_in_set,kafka_key_matches_or_is_rejected,True,0

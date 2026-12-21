@@ -1,0 +1,21 @@
+check,column,success,unexpected_count
+expect_table_columns_to_match_ordered_list,"window_start, window_end, Label, event_count, attack_count, benign_count",True,
+expect_table_row_count_to_be_between,,True,
+expect_compound_columns_to_be_unique,"window_start, window_end, Label",True,0
+expect_column_values_to_not_be_null,window_start,True,0
+expect_column_values_to_be_of_type,window_start,True,
+expect_column_values_to_not_be_null,window_end,True,0
+expect_column_values_to_be_of_type,window_end,True,
+expect_column_values_to_not_be_null,Label,True,0
+expect_column_values_to_be_of_type,Label,True,
+expect_column_value_lengths_to_be_between,Label,True,0
+expect_column_values_to_not_be_null,event_count,True,0
+expect_column_values_to_be_of_type,event_count,True,
+expect_column_values_to_be_between,event_count,True,0
+expect_column_values_to_not_be_null,attack_count,True,0
+expect_column_values_to_be_of_type,attack_count,True,
+expect_column_values_to_be_between,attack_count,True,0
+expect_column_values_to_not_be_null,benign_count,True,0
+expect_column_values_to_be_of_type,benign_count,True,
+expect_column_values_to_be_between,benign_count,True,0
+expect_column_pair_values_to_be_equal,"event_count, computed_count",True,0

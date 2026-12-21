@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 
@@ -5,7 +6,12 @@ import great_expectations as gx
 import pandas as pd
 import pyarrow.parquet as pq
 
-from data_quality.gx_utils import run_expectations, write_validation_report
+from data_quality.gx_utils import (
+    load_iceberg_table,
+    run_expectations,
+    write_validation_report,
+)
+from streaming.stream_processor import QUARANTINE_TABLE
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -248,8 +254,22 @@ def validate_quarantine_dataframe(
 def validate_quarantine(
     quarantine_path: Path = QUARANTINE_PATH,
     report_path: Path = REPORT_PATH,
+    source: str = "local",
+    table_name: str = QUARANTINE_TABLE,
 ) -> bool:
-    """Validate NiFi Quarantine Parquet and write a CSV report."""
+    """Validate Quarantine Parquet or Iceberg data and write a CSV report."""
+    if source == "iceberg":
+        exists, dataframe = load_iceberg_table(
+            table_name,
+            columns=QUARANTINE_COLUMNS,
+        )
+        if not exists:
+            return _write_missing_path_report(report_path)
+        return validate_quarantine_dataframe(
+            dataframe,
+            report_path=report_path,
+        )
+
     if not quarantine_path.exists():
         return _write_missing_path_report(report_path)
     return validate_quarantine_dataframe(
@@ -258,7 +278,27 @@ def validate_quarantine(
     )
 
 
-if __name__ == "__main__":
-    if not validate_quarantine():
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Validate Quarantine layer data")
+    parser.add_argument(
+        "--source",
+        choices=("local", "iceberg"),
+        default="local",
+    )
+    parser.add_argument("--path", type=Path, default=QUARANTINE_PATH)
+    parser.add_argument("--table", default=QUARANTINE_TABLE)
+    parser.add_argument("--report", type=Path, default=REPORT_PATH)
+    args = parser.parse_args()
+
+    if not validate_quarantine(
+        quarantine_path=args.path,
+        report_path=args.report,
+        source=args.source,
+        table_name=args.table,
+    ):
         raise SystemExit(1)
-    print(f"Quarantine validation passed. Report: {REPORT_PATH}")
+    print(f"Quarantine validation passed. Report: {args.report}")
+
+
+if __name__ == "__main__":
+    main()

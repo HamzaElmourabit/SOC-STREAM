@@ -3,6 +3,8 @@ import math
 import sys
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import MagicMock, patch
+from urllib.error import URLError
 
 import pytest
 
@@ -15,8 +17,12 @@ from streaming.stream_processor import (
     build_quarantine_events,
     build_silver_events,
     classify_event_records,
+    configure_python,
+    ensure_iceberg_table,
+    ensure_minio_bucket,
     gold_aggregation_key,
     normalize_event,
+    start_iceberg_append_stream,
     write_gold_batch,
 )
 
@@ -115,9 +121,24 @@ def test_explicit_schema_covers_dataset_features():
 def test_kafka_connector_version_matches_spark_runtime(spark):
     connector = spark.sparkContext.getConf().get("spark.jars.packages")
 
-    assert connector == (
-        "org.apache.spark:spark-sql-kafka-0-10_2.13:" + spark.version
+    packages = connector.split(",")
+
+    kafka_connector = (
+        "org.apache.spark:spark-sql-kafka-0-10_2.13:"
+        + spark.version
     )
+
+    iceberg_connector = (
+        "org.apache.iceberg:iceberg-spark-runtime-4.1_2.13:1.12.0"
+    )
+
+    hadoop_aws_connector = (
+        "org.apache.hadoop:hadoop-aws:3.4.2"
+    )
+
+    assert kafka_connector in packages
+    assert iceberg_connector in packages
+    assert hadoop_aws_connector in packages
 
 
 def test_invalid_records_are_quarantined_and_valid_events_are_normalized(
@@ -272,3 +293,76 @@ def test_gold_batch_write_uses_overwrite_for_retries():
 
     assert writer.modes == ["overwrite", "overwrite"]
     assert writer.paths == ["storage/gold", "storage/gold"]
+
+
+def test_configure_python_sets_pyspark_executables(monkeypatch):
+    monkeypatch.delenv("PYSPARK_PYTHON", raising=False)
+    monkeypatch.delenv("PYSPARK_DRIVER_PYTHON", raising=False)
+
+    executable = configure_python()
+
+    assert executable == sys.executable
+    assert sys.executable == executable
+
+
+def test_ensure_minio_bucket_creates_missing_bucket():
+    with patch(
+        "streaming.stream_processor._s3_request",
+        side_effect=[404, 200],
+    ) as s3_request:
+        ensure_minio_bucket(
+            endpoint="http://localhost:9000",
+            bucket="soc-stream",
+            access_key="user",
+            secret_key="password",
+            region="us-east-1",
+        )
+
+    assert [call.args[0] for call in s3_request.call_args_list] == ["HEAD", "PUT"]
+
+
+def test_ensure_minio_bucket_reports_unreachable_minio():
+    with patch(
+        "streaming.stream_processor._s3_request",
+        side_effect=URLError("connection refused"),
+    ):
+        with pytest.raises(RuntimeError, match="MinIO est inaccessible"):
+            ensure_minio_bucket(
+                endpoint="http://localhost:9000",
+                bucket="soc-stream",
+                access_key="user",
+                secret_key="password",
+                region="us-east-1",
+            )
+
+
+def test_ensure_iceberg_table_skips_when_table_exists():
+    spark_mock = MagicMock()
+    spark_mock.catalog.tableExists.return_value = True
+
+    ensure_iceberg_table(spark_mock, "soc_catalog.soc_stream.bronze", build_event_schema())
+
+    spark_mock.range.assert_not_called()
+    spark_mock.createDataFrame.assert_not_called()
+
+
+def test_iceberg_append_stream_can_process_available_data_and_stop():
+    writer = MagicMock()
+    dataframe = MagicMock()
+    dataframe.writeStream = writer
+    writer.queryName.return_value = writer
+    writer.format.return_value = writer
+    writer.outputMode.return_value = writer
+    writer.option.return_value = writer
+    writer.trigger.return_value = writer
+
+    start_iceberg_append_stream(
+        dataframe,
+        "soc_catalog.soc_stream.bronze",
+        Path("bronze_checkpoint"),
+        "soc_stream_bronze",
+        available_now=True,
+    )
+
+    writer.trigger.assert_called_once_with(availableNow=True)
+    writer.toTable.assert_called_once_with("soc_catalog.soc_stream.bronze")
