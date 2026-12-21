@@ -2,168 +2,239 @@
 
 ## Big Data Network Intrusion Detection Platform
 
-SOC-STREAM est une plateforme Big Data de détection d'intrusions réseau basée sur le dataset CIC-IDS2017. Elle vise à traiter des événements réseau, distinguer le trafic **BENIGN** du trafic **ATTACK**, produire des indicateurs et présenter les résultats dans un dashboard.
+SOC-STREAM est un prototype Big Data de détection d’intrusions réseau. Il
+simule l’arrivée d’événements à partir du dataset historique CIC-IDS2017,
+construit un lakehouse Bronze/Silver/Gold et présente des indicateurs de
+trafic et de qualité. Le dépôt rassemble l’ingestion NiFi/Kafka, le traitement
+Spark, l’orchestration Airflow, le dashboard Streamlit, la supervision
+Prometheus/Grafana ainsi qu’un module ML Spark MLlib suivi dans MLflow.
+
+> Le flux d’entrée utilise des données CIC-IDS2017 préparées. Il s’agit d’une
+> simulation reproductible, pas d’une sonde connectée à un réseau de
+> production. Le traitement Spark du DAG est borné (`--once`).
 
 ## Architecture
 
-Le projet adopte une **architecture Kappa** organisée selon les couches Medallion **Bronze, Silver et Gold**.
+```mermaid
+flowchart LR
+    DATA["CIC-IDS2017<br/>JSONL préparés"] --> NIFI["Apache NiFi"]
+    NIFI -->|"nifi-network-events"| KAFKA["Apache Kafka"]
+    KAFKA --> SPARK["Spark Structured Streaming<br/>mode borné"]
+    SPARK --> BRONZE["Bronze<br/>Iceberg / MinIO"]
+    BRONZE --> SILVER["Silver<br/>typé, nettoyé, dédupliqué"]
+    SILVER --> GOLD["Gold<br/>agrégats métier"]
+    GOLD --> UI["Streamlit"]
+    AIRFLOW["Airflow DAG"] -. "vérifie et orchestre" .-> NIFI
+    AIRFLOW -. "déclenche" .-> SPARK
+    AIRFLOW -. "valide" .-> GX["Great Expectations"]
+    PROM["Prometheus"] --> GRAF["Grafana"]
+    KAFKA --> PROM
+    DATA --> ML["Spark MLlib<br/>Random Forest offline"]
+    ML --> MLF["MLflow"]
+```
 
-Le schéma détaillé, les responsabilités des composants, les flux de données, les choix techniques et les limites sont documentés ici :
+L’architecture détaillée et les choix de conception sont décrits dans
+[`docs/architecture.md`](docs/architecture.md). Le DAG
+[`soc_stream_pipeline`](orchestration/dags/soc_stream_pipeline.py) contrôle
+les entrées, vérifie que NiFi publie des événements, lance Spark sur le topic
+`nifi-network-events`, valide les couches de données et publie l’instantané
+consommé par Streamlit.
 
-➡️ **[Consulter l'architecture technique SOC-STREAM](docs/architecture.md)**
+## Composants
 
-Vue synthétique :
+| Composant | Responsabilité |
+| --- | --- |
+| Apache NiFi | Lit les JSONL préparés et publie les événements vers Kafka. |
+| Apache Kafka | Transporte les messages; le DAG utilise `nifi-network-events`. |
+| Apache Spark | Lit Kafka, normalise les événements et produit les couches Medallion en mode borné. |
+| Apache Iceberg / MinIO | Stockage lakehouse et gestion des tables/snapshots. |
+| Great Expectations | Valide le schéma, les valeurs, les clés et les rapports des couches. |
+| Apache Airflow | Ordonne les contrôles NiFi/Kafka, Spark, Great Expectations et la publication dashboard. |
+| Streamlit | Présente la vue métier et les rapports de qualité. |
+| Prometheus / Grafana | Collecte et affiche les indicateurs techniques et Kafka. |
+| Spark MLlib / MLflow | Entraîne et compare des Random Forest hors ligne; conserve paramètres, métriques et artefacts. |
+
+### Couches Medallion
+
+- **Bronze** conserve les événements reçus et leurs informations de provenance
+  Kafka (topic, partition, offset) et d’ingestion.
+- **Silver** normalise les types, conserve `source_file`, contrôle les valeurs
+  et déduplique les enregistrements selon les coordonnées Kafka.
+- **Gold** regroupe les événements par fenêtre et catégorie pour fournir des
+  indicateurs métier au dashboard.
+- **Quarantine** conserve les événements rejetés avec leur motif afin de rendre
+  les anomalies inspectables.
+
+## Structure du dépôt
 
 ```text
-CIC-IDS2017 (CSV)
-       |
-Préparation des JSONL
-       |                              |
-Python Producer                     NiFi
-       |                              |
-Kafka: network-events       Kafka: nifi-network-events
-       \                              /
-        \-- topic configuré pour Spark
-                       |
-           Spark Structured Streaming
-       |
-MinIO + Apache Iceberg
-  Bronze -> Silver -> Gold
-                 |
-          +------+------+
-          |             |
-      Spark SQL      Spark MLlib
-          |          Random Forest
-          |             |
-          +------ PostgreSQL
-                     |
-              Streamlit Dashboard
-                     |
-              Grafana Monitoring
-
-Transversal : Great Expectations, Airflow, MLflow,
-catalogue de métadonnées et gouvernance/RGPD.
+dashboard/                 Application Streamlit et export des agrégats Gold
+data_quality/              Validations Great Expectations et réparations
+ingestion/nifi/            Image et provisionnement du flow NiFi
+ingestion/producer/        Préparation et producteur Kafka Python
+ml/                        Entraînement, évaluation et scoring MLlib/MLflow
+monitoring/                Configuration Prometheus, alertes et dashboards Grafana
+orchestration/dags/        DAG Airflow SOC-STREAM
+streaming/                 Traitement Spark Structured Streaming et Iceberg
+tests/                     Tests automatisés
+docs/                      Architecture, présentation, discours et rapport final
+docker-compose.yml         Services locaux et volumes persistants
 ```
 
-## Technologies prévues
+## Prérequis
 
-- Python, Apache Kafka et Apache NiFi pour l'ingestion
-- Apache Spark Structured Streaming et Spark SQL
-- MinIO et Apache Iceberg pour le Lakehouse
-- Great Expectations pour la qualité des données
-- Spark MLlib pour la classification BENIGN / ATTACK
-- Airflow pour l'orchestration et MLflow pour le suivi des expériences
-- PostgreSQL pour les prédictions et alertes
-- Streamlit pour le dashboard et Grafana pour le monitoring
-- Docker Compose pour le déploiement local
+- Windows 10/11 avec Docker Desktop et Docker Compose v2 pour la démonstration
+  locale.
+- Git et Python 3.11 ou 3.12 pour les outils et tests locaux.
+- Java 17 pour Spark. Sous Windows, Spark local nécessite aussi une
+  installation Hadoop/`winutils.exe` compatible.
+- Espace disque suffisant pour les images Docker, les journaux Kafka/NiFi et
+  les snapshots Iceberg. Les données de test locales ne sont pas versionnées.
 
-## Dataset
+## Configuration et démarrage local
 
-- **Source :** CIC-IDS2017
-- **Page officielle :** https://www.unb.ca/cic/datasets/ids-2017.html
-- Les fichiers bruts sont conservés localement et ne sont pas versionnés dans ce dépôt.
-- Le producteur publiera progressivement les enregistrements CSV dans Kafka afin de simuler un flux d'événements.
-
-## Structure du projet
-
-- `data/` : données locales (non versionnées)
-- `ingestion/` : préparation des données et producteur
-- `streaming/` : traitement Spark Structured Streaming
-- `storage/` : stockage Lakehouse et couches Medallion
-- `data_quality/` : contrôles de qualité
-- `analytics/` : requêtes et indicateurs
-- `ml/` : entraînement et scoring
-- `orchestration/` : workflows Airflow
-- `database/` : schéma PostgreSQL
-- `dashboard/` : application Streamlit
-- `monitoring/` : configuration de monitoring
-- `tests/` : tests automatisés
-- `docs/architecture.md` : architecture technique détaillée
-
-## État du projet
-
-L'analyse et la préparation initiale du dataset CIC-IDS2017, l'ingestion Kafka/NiFi ainsi que la validation Great Expectations sur les sorties locales précédentes (`storage/` et `storage/nifi/`) ont été exécutées localement. Le passage de `streaming/stream_processor.py` vers **Apache Iceberg + MinIO (S3A)** est en cours d'intégration et nécessite une validation de bout en bout avec MinIO démarré. Les composants Spark SQL, MLlib, PostgreSQL, MLflow et Streamlit restent à implémenter. Airflow et Grafana sont intégrés à Compose et ont été validés sur Docker local.
-
-## Exécution
-
-1. Copier le modèle de configuration :
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-2. Remplacer les valeurs `change-me-*` et `change-this-*` dans `.env` par des secrets locaux.
-3. Démarrer Kafka, NiFi et MinIO (le bucket MinIO est créé automatiquement par Spark au lancement) :
-   ```powershell
-   docker compose up -d kafka nifi minio
-   ```
-4. Vérifier les services :
-   ```powershell
-   docker compose ps
-   docker compose logs -f kafka
-   ```
-5. Ouvrir NiFi sur <https://localhost:8443/nifi>, puis se connecter avec les identifiants définis dans `.env`.
-6. Valider Kafka et publier les événements préparés :
-   ```powershell
-   docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:19092 --list
-   .\.venv\Scripts\python.exe ingestion\producer\producer.py
-   ```
-
-## Airflow et Grafana
-
-Le DAG quotidien `soc_stream_pipeline` orchestre les étapes actuellement implémentées : contrôle des JSONL, publication des événements vers Kafka, traitement Spark en mode `--once` vers Iceberg, puis validations Great Expectations des couches Bronze, Silver, Gold et Quarantine. Les tâches s'exécutent dans cet ordre et une seule exécution du DAG peut être active à la fois. Le volume des données publiées suit `MAX_EVENTS` dans `.env` (100 par défaut). Le checkpoint dédié `checkpoints/airflow_network_events_iceberg` permet aux exécutions suivantes de ne lire que les nouveaux événements.
-
-Le conteneur Airflow installe les dépendances du projet et Java 17 pour Spark. Il monte les scripts et les rapports de qualité du dépôt. Les briques ML, PostgreSQL et Streamlit n'ont pas encore de scripts ou services exécutables dans le projet et ne font donc pas partie de ce DAG.
-
-Grafana utilise Prometheus et Kafka Exporter pour afficher l'état des brokers, les offsets des topics et le retard des groupes consommateurs.
-
-Configurer `GRAFANA_ADMIN_PASSWORD` dans `.env`, puis démarrer les services :
+Depuis PowerShell, à la racine du dépôt :
 
 ```powershell
-docker compose up -d --build kafka minio airflow kafka-exporter prometheus grafana
+Copy-Item .env.example .env
+```
+
+Remplacez dans `.env` les valeurs `change-me-*` et `change-this-*` par des
+secrets locaux. Le fichier `.env` est ignoré par Git. Ne publiez pas de
+credentials, jetons NiFi ou secrets MinIO/Grafana.
+
+Vérifiez la configuration Compose puis démarrez la plateforme :
+
+```powershell
+docker compose config --quiet
+docker compose up -d --build
 docker compose ps
-docker compose logs airflow
 ```
 
-Interfaces locales : Airflow http://localhost:8080, Grafana http://localhost:3000 et Prometheus http://localhost:9090. Les identifiants Airflow sont affichés au premier démarrage dans les logs. Le DAG démarre automatiquement chaque jour. Grafana utilise GRAFANA_ADMIN_USER et GRAFANA_ADMIN_PASSWORD.
-
-Pour arrêter les conteneurs en conservant les volumes : `docker compose down`.
-
-## Pipeline Spark
-
-Après avoir démarré Kafka et MinIO, installer Java 17 si nécessaire :
+Attendez les healthchecks de Kafka et du dashboard avant de lancer une
+exécution Airflow. Pour diagnostiquer un service :
 
 ```powershell
-winget install --id EclipseAdoptium.Temurin.17.JDK --exact
+docker compose logs --tail 100 kafka
+docker compose logs --tail 100 nifi
+docker compose logs --tail 100 airflow
+docker compose logs --tail 100 streamlit-dashboard
 ```
 
-Fermer puis rouvrir le terminal afin de charger `JAVA_HOME`. Sur Windows,
-`JAVA_HOME` doit pointer vers le dossier du JDK 17 installé (par défaut sous
-`C:\Program Files\Eclipse Adoptium\...-hotspot`).
+Le DAG `soc_stream_pipeline` est planifié quotidiennement et peut aussi être
+lancé manuellement depuis Airflow. Suivez l’état des tâches; un scheduler sain
+ne remplace pas la vérification d’un run terminé avec succès.
 
-Un seul processus Spark Structured Streaming doit traiter ces topics à la fois.
-Vérifier qu'aucune application n'est déjà active avant de lancer une commande.
-`stream_processor.py` écrit désormais dans les tables Apache Iceberg sur MinIO
-(`soc_catalog.soc_stream.{bronze,silver,gold,quarantine}`). Sans argument,
-Spark consomme `KAFKA_TOPIC` (par défaut `network-events`) avec le checkpoint
-`checkpoints/spark_nifi_iceberg`.
+### Interfaces locales
 
-Pour traiter le topic NiFi avec un checkpoint dédié :
+| Interface | Adresse | Détail |
+| --- | --- | --- |
+| NiFi | <https://localhost:8443/nifi> | Identifiants définis dans `.env`. |
+| Airflow | <http://localhost:8080> | Au premier démarrage, récupérer l’utilisateur/mot de passe dans les logs Airflow. |
+| Streamlit | <http://localhost:8501> | Vue métier et page qualité Great Expectations. |
+| MinIO Console | <http://localhost:9001> | Identifiants MinIO du fichier `.env`. |
+| Prometheus | <http://localhost:9090> | Targets et requêtes PromQL. |
+| Grafana | <http://localhost:3000> | Identifiants `GRAFANA_ADMIN_USER` et `GRAFANA_ADMIN_PASSWORD`. |
+| Kafka | `localhost:9092` | Broker; aucune interface web Kafka n’est fournie. |
+
+Great Expectations n’a pas de serveur web séparé dans Compose : ses rapports
+sont consultés via Streamlit et les fichiers `data_quality/reports/`.
+MLflow est un outil du chemin ML hors ligne; son interface locale peut être
+lancée selon les instructions de [`ml/README.md`](ml/README.md).
+
+### Démonstration du pipeline
+
+1. Confirmer que Kafka, NiFi et MinIO sont prêts avec `docker compose ps`.
+2. Dans NiFi, vérifier le flow SOC-STREAM et ses processeurs.
+3. Dans Kafka, vérifier le topic `nifi-network-events` et les événements.
+4. Dans Airflow, déclencher `soc_stream_pipeline` et suivre chaque tâche.
+5. Vérifier les tables Bronze, Silver, Gold et Quarantine dans MinIO/Iceberg.
+6. Consulter les rapports de validation et la vue métier Streamlit.
+7. Consulter les métriques Prometheus et les dashboards Grafana.
+
+Pour arrêter les services en conservant les données et volumes :
 
 ```powershell
-& .\.venv\Scripts\python.exe streaming\stream_processor.py --topic nifi-network-events --checkpoint checkpoints\spark_nifi_iceberg
+docker compose down
 ```
 
-Pour valider ensuite les tables Iceberg via Great Expectations :
+N’utilisez pas `docker compose down -v` si vous devez conserver les volumes.
+
+## Mode Spark borné
+
+Le DAG lance Spark avec `--once` sur `nifi-network-events` et un checkpoint
+dédié sous `checkpoints/airflow_nifi_network_events_iceberg`. Le mode borné
+traite les messages disponibles puis termine l’exécution; il ne maintient pas
+une application Spark permanente. Ne démarrez pas deux consommateurs Spark
+avec le même checkpoint. Ne réutilisez pas un checkpoint pour un autre topic
+ou une configuration de sortie différente.
+
+Pour démarrer Spark depuis l’hôte, après avoir préparé Kafka, MinIO, Java 17 et
+`.env` :
 
 ```powershell
-& .\.venv\Scripts\python.exe -m data_quality.validate_bronze --source iceberg
-& .\.venv\Scripts\python.exe -m data_quality.validate_silver --source iceberg
-& .\.venv\Scripts\python.exe -m data_quality.validate_gold --source iceberg
-& .\.venv\Scripts\python.exe -m data_quality.validate_quarantine --source iceberg
+& .\.venv\Scripts\python.exe -m streaming.stream_processor `
+  --once `
+  --topic nifi-network-events `
+  --checkpoint checkpoints\spark_nifi_iceberg
 ```
 
-Cette commande est une référence de configuration, pas une commande à lancer si
-le processus Spark correspondant est déjà actif. Ne réutilisez pas un checkpoint
-avec un autre topic ou d'autres chemins de sortie sans planifier un rejeu et
-valider ses effets sur les données existantes.
+## Qualité des données
 
-Les valeurs de `.env` ne sont pas versionnées. Kafka reste accessible depuis l'hôte sur `localhost:9092`; les autres conteneurs utilisent `kafka:19092`.
+Les contrôles peuvent être lancés depuis l’environnement Python lorsque les
+tables Iceberg sont accessibles :
+
+```powershell
+python -m data_quality.validate_bronze --source iceberg
+python -m data_quality.validate_silver --source iceberg
+python -m data_quality.validate_gold --source iceberg
+python -m data_quality.validate_quarantine --source iceberg
+```
+
+Chaque commande produit un rapport CSV sous `data_quality/reports/`. Les
+résultats doivent être interprétés avec leur date et l’état de la table
+validée. Les scripts de réparation Bronze/Silver sont des opérations séparées
+et doivent être utilisés avec un checkpoint et un état des données adaptés.
+
+## Machine learning
+
+Le module ML utilise Spark MLlib pour comparer trois classifieurs Random
+Forest (`rf_baseline`, `rf_tuned`, `rf_weighted`). La préparation impute les
+valeurs manquantes, assemble 77 caractéristiques numériques et sépare les
+jeux d’entraînement et de test. MLflow journalise les paramètres, métriques et
+artefacts. Le scoring actuel est hors ligne sur CIC-IDS2017 : il ne s’agit pas
+d’une détection d’attaque en direct reliée au topic Kafka.
+
+Instructions détaillées : [`ml/README.md`](ml/README.md).
+
+## Tests et intégration continue
+
+Installer les dépendances puis exécuter la suite localement :
+
+```powershell
+python -m pip install -r requirements.txt
+python -m pytest -q
+```
+
+Les tests couvrent les règles de normalisation, le traitement Spark, les
+couches de qualité, les réparations Silver, le provisionnement NiFi et les
+écritures Gold. Les tests Spark nécessitent Java 17. La CI GitHub Actions
+installe Java et Python puis exécute `pytest`; le statut est visible dans
+l’onglet **Actions** du dépôt.
+
+## Documentation et livrables
+
+- [Architecture technique](docs/architecture.md)
+- [Rapport final](docs/Rapport_Final_SOC_STREAM_v2.docx)
+- [Présentation](docs/Presentation_SOC_STREAM_blanc.pptx)
+- [Discours de présentation](docs/Discours_Presentation_SOC_STREAM.md)
+- [MLlib et MLflow](ml/README.md)
+
+## Données et sécurité
+
+Le dataset source CIC-IDS2017 doit être obtenu depuis la
+[page officielle CIC-IDS2017](https://www.unb.ca/cic/datasets/ids-2017.html).
+Les fichiers bruts et préparés, checkpoints, volumes Docker, modèles, sorties
+MLflow et `.env` ne sont pas destinés au dépôt. Les ports de Compose sont liés
+à loopback pour la démonstration locale; cette configuration n’est pas une
+configuration de production.

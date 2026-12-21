@@ -1,32 +1,29 @@
-from pathlib import Path
 import json
+from pathlib import Path
 
-files = list(Path("data/samples").glob("*.jsonl"))
+import pytest
 
-assert len(files) == 8, f"8 fichiers attendus, {len(files)} trouvés"
 
-total = 0
+def test_prepared_dataset_labels():
+    files = list(Path("data/samples").glob("*.jsonl"))
+    if not files:
+        pytest.skip("CIC-IDS2017 JSONL files are local and not versioned")
 
-for file in files:
-    count = 0
+    assert len(files) == 8, f"Expected 8 files, found {len(files)}"
+    total = 0
 
-    with file.open(encoding="utf-8") as f:
-        for line in f:
-            event = json.loads(line)
+    for file in files:
+        count = 0
+        with file.open(encoding="utf-8") as source:
+            for line in source:
+                event = json.loads(line)
+                assert "event_id" in event
+                assert "Label" in event
+                assert "target" in event
+                assert event["target"] in [0, 1]
+                expected = 0 if event["Label"] == "BENIGN" else 1
+                assert event["target"] == expected
+                count += 1
+        total += count
 
-            assert "event_id" in event
-            assert "Label" in event
-            assert "target" in event
-
-            assert event["target"] in [0, 1]
-
-            expected = 0 if event["Label"] == "BENIGN" else 1
-            assert event["target"] == expected
-
-            count += 1
-
-    print(f"{file.name}: {count} événements")
-    total += count
-
-print("\nTOTAL:", total)
-print("Tous les contrôles sont réussis.")
+    assert total > 0
