@@ -1,10 +1,17 @@
+import argparse
 from pathlib import Path
 
 import great_expectations as gx
 import pandas as pd
 import pyarrow.parquet as pq
 
-from data_quality.gx_utils import run_expectations, write_validation_report
+from data_quality.gx_utils import (
+    load_iceberg_table,
+    normalize_timestamp_columns,
+    run_expectations,
+    write_validation_report,
+)
+from streaming.stream_processor import GOLD_TABLE
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -23,8 +30,18 @@ AGGREGATION_KEY_COLUMNS = ("window_start", "window_end", "Label")
 COUNT_COLUMNS = ("event_count", "attack_count", "benign_count")
 
 
-def load_gold_data(gold_path: Path = GOLD_PATH) -> pd.DataFrame:
-    """Load Gold Parquet files without modifying the source data."""
+def load_gold_data(
+    gold_path: Path = GOLD_PATH,
+    source: str = "local",
+    table_name: str = GOLD_TABLE,
+) -> pd.DataFrame:
+    """Load Gold Parquet or Iceberg records without modifying source data."""
+    if source == "iceberg":
+        exists, dataframe = load_iceberg_table(table_name, columns=GOLD_COLUMNS)
+        if not exists or dataframe.empty:
+            return pd.DataFrame(columns=GOLD_COLUMNS)
+        return normalize_timestamp_columns(dataframe, ("window_start", "window_end"))
+
     frames = []
     empty_frame = None
 
@@ -148,15 +165,37 @@ def validate_gold_dataframe(
 def validate_gold(
     gold_path: Path = GOLD_PATH,
     report_path: Path = REPORT_PATH,
+    source: str = "local",
+    table_name: str = GOLD_TABLE,
 ) -> bool:
-    """Validate the NiFi Gold Parquet output and save its report."""
+    """Validate Gold Parquet or Iceberg output and save its report."""
     return validate_gold_dataframe(
-        load_gold_data(gold_path),
+        load_gold_data(gold_path, source=source, table_name=table_name),
         report_path=report_path,
     )
 
 
-if __name__ == "__main__":
-    if not validate_gold():
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Validate Gold layer data")
+    parser.add_argument(
+        "--source",
+        choices=("local", "iceberg"),
+        default="local",
+    )
+    parser.add_argument("--path", type=Path, default=GOLD_PATH)
+    parser.add_argument("--table", default=GOLD_TABLE)
+    parser.add_argument("--report", type=Path, default=REPORT_PATH)
+    args = parser.parse_args()
+
+    if not validate_gold(
+        gold_path=args.path,
+        report_path=args.report,
+        source=args.source,
+        table_name=args.table,
+    ):
         raise SystemExit(1)
-    print(f"Gold validation passed. Report: {REPORT_PATH}")
+    print(f"Gold validation passed. Report: {args.report}")
+
+
+if __name__ == "__main__":
+    main()

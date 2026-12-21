@@ -4,7 +4,8 @@ services:
     container_name: soc-stream-kafka
     hostname: kafka
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
+      - "[::1]:9092:9092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -59,7 +60,7 @@ services:
     container_name: soc-stream-nifi
     hostname: nifi
     ports:
-      - "8443:8443"
+      - "127.0.0.1:8443:8443"
     environment:
       SINGLE_USER_CREDENTIALS_USERNAME: ${NIFI_USERNAME}
       SINGLE_USER_CREDENTIALS_PASSWORD: ${NIFI_PASSWORD}
@@ -82,6 +83,144 @@ services:
       - nifi_state_repository:/opt/nifi/nifi-current/state
       - nifi_logs:/opt/nifi/nifi-current/logs
 
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: soc-stream-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+
+  airflow:
+    image: soc-stream-airflow:3.1.8
+    build:
+      context: .
+      dockerfile: orchestration/Dockerfile
+    container_name: soc-stream-airflow
+    command: standalone
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__PARALLELISM: 1
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/logs/airflow.db?timeout=30
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      PYTHONPATH: /opt/soc-stream
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      KAFKA_TOPIC: nifi-network-events
+      MAX_EVENTS: ${MAX_EVENTS:-100}
+      NIFI_BASE_URL: https://nifi:8443
+      NIFI_TLS_VERIFY: "false"
+      NIFI_USERNAME: ${NIFI_USERNAME:?Set NIFI_USERNAME in .env}
+      NIFI_PASSWORD: ${NIFI_PASSWORD:?Set NIFI_PASSWORD in .env}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_BUCKET: ${MINIO_BUCKET:-soc-stream}
+      MINIO_REGION: ${MINIO_REGION:-us-east-1}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+    volumes:
+      - ./orchestration/dags:/opt/airflow/dags:ro
+      - ./data/samples:/opt/soc-stream/data/samples:ro
+      - ./streaming:/opt/soc-stream/streaming:ro
+      - ./data_quality:/opt/soc-stream/data_quality
+      - ./dashboard:/opt/soc-stream/dashboard
+      - ./checkpoints/airflow_nifi_network_events_iceberg:/opt/airflow/checkpoints/airflow_nifi_network_events_iceberg
+      - airflow_logs:/opt/airflow/logs
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      nifi:
+        condition: service_started
+      minio:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --local"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    restart: unless-stopped
+
+  streamlit-dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: soc-stream-dashboard
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      SOC_DASHBOARD_DATA: /app/data/gold_summary.csv
+      SOC_QUALITY_REPORTS: /app/reports
+      SOC_ML_OUTPUTS: /app/ml_outputs
+    volumes:
+      - ./dashboard/data:/app/data:ro
+      - ./data_quality/reports:/app/reports:ro
+      - ./ml/outputs:/app/ml_outputs:ro
+    depends_on:
+      - airflow
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=5).read()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.10.0
+    command: ["--kafka.server=kafka:19092"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.30.0
+    command:
+      - --config.file=/etc/blackbox_exporter/config.yml
+    volumes:
+      - ./monitoring/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: soc-stream-prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - kafka-exporter
+      - blackbox-exporter
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.1.12
+    container_name: soc-stream-grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-grafana}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
 volumes:
   kafka_data:
   nifi_conf:
@@ -91,3 +230,7 @@ volumes:
   nifi_provenance_repository:
   nifi_state_repository:
   nifi_logs:
+  minio_data:
+  airflow_logs:
+  prometheus_data:
+  grafana_data:

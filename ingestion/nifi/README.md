@@ -106,6 +106,27 @@ Each command exits with a non-zero status when its validation fails. A failed
 Silver report is a quality finding, not a request to rewrite existing Parquet;
 inspect the report before deciding whether upstream processing needs a change.
 
+#### Backfill legacy Silver source files
+
+The Silver output may contain older rows whose Kafka payload did not include
+`source_file`. The backfill uses each `event_id` in `data\samples\*.jsonl` to
+recover its exact prepared filename. It refuses to run if an ID is missing or
+maps to conflicting files.
+
+Stop any Spark application first, then preview and apply from the repository
+root:
+
+```powershell
+& .\.venv\Scripts\python.exe -m data_quality.backfill_silver_source_file
+& .\.venv\Scripts\python.exe -m data_quality.backfill_silver_source_file --apply
+```
+
+`--apply` creates a full sibling backup of `storage\nifi\silver`, rewrites the
+same Parquet filenames with only `source_file` filled, validates the staged
+output, then promotes it to the original path. It preserves the Spark
+`_spark_metadata` log and does not reset or modify any checkpoint. Keep the
+backup until the pipeline has been restarted and verified.
+
 Check Kafka's topic offset and inspect a few records:
 
 ```powershell

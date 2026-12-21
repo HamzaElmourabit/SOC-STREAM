@@ -1,0 +1,19 @@
+{
+  "table": "soc_catalog.soc_stream.bronze",
+  "mode": "apply",
+  "before": {
+    "row_count": 54044,
+    "unique_key_count": 27222,
+    "duplicate_rows": 26822,
+    "conflicting_keys": 0,
+    "snapshot_id_before": "1234859964146832198"
+  },
+  "applied_at_utc": "2026-12-10T13:56:46.268957+00:00",
+  "after": {
+    "row_count": 27222,
+    "unique_key_count": 27222,
+    "duplicate_rows": 0,
+    "conflicting_keys": 0,
+    "snapshot_id_before": "408076846908891932"
+  }
+}

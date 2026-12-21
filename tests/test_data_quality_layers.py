@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import sys
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -8,10 +9,15 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from data_quality.gx_utils import normalize_timestamp_columns
 from data_quality.validate_bronze import validate_bronze_dataframe
-from data_quality.validate_quarantine import validate_quarantine_dataframe
+from data_quality.validate_quarantine import (
+    validate_quarantine,
+    validate_quarantine_dataframe,
+)
 from data_quality.validate_silver import (
     SILVER_COLUMNS,
+    load_silver_data,
     validate_silver_dataframe,
 )
 from streaming.stream_processor import NUMERIC_FEATURE_COLUMNS
@@ -232,3 +238,48 @@ def test_quarantine_requires_known_rejection_reason(tmp_path):
 
     assert not success
     assert not report["success"].all()
+
+
+def test_normalize_timestamp_columns_casts_to_naive_datetime64_ns():
+    frame = pd.DataFrame(
+        {
+            "ingestion_timestamp": pd.to_datetime(
+                ["2026-12-01T15:14:00Z"], utc=True
+            ),
+        }
+    )
+
+    normalized = normalize_timestamp_columns(frame, ("ingestion_timestamp",))
+
+    assert str(normalized["ingestion_timestamp"].dtype) == "datetime64[ns]"
+
+
+def test_load_silver_data_supports_iceberg_source():
+    with patch(
+        "data_quality.validate_silver.load_iceberg_table",
+        return_value=(True, _valid_silver_dataframe()),
+    ) as load_table:
+        result = load_silver_data(source="iceberg", table_name="soc_catalog.soc_stream.silver")
+
+    load_table.assert_called_once_with(
+        "soc_catalog.soc_stream.silver",
+        columns=SILVER_COLUMNS,
+    )
+    assert len(result) == 2
+
+
+def test_validate_quarantine_iceberg_missing_table_fails(tmp_path):
+    report_path = tmp_path / "quarantine_missing_report.csv"
+    with patch(
+        "data_quality.validate_quarantine.load_iceberg_table",
+        return_value=(False, pd.DataFrame()),
+    ):
+        success = validate_quarantine(
+            report_path=report_path,
+            source="iceberg",
+            table_name="soc_catalog.soc_stream.quarantine",
+        )
+
+    assert not success
+    report = pd.read_csv(report_path)
+    assert report.loc[0, "check"] == "quarantine_path_exists"

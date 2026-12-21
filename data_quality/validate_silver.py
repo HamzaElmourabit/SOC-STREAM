@@ -1,3 +1,4 @@
+import argparse
 from pathlib import Path
 
 import great_expectations as gx
@@ -5,8 +6,13 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
-from data_quality.gx_utils import run_expectations, write_validation_report
-from streaming.stream_processor import NUMERIC_FEATURE_COLUMNS
+from data_quality.gx_utils import (
+    load_iceberg_table,
+    normalize_timestamp_columns,
+    run_expectations,
+    write_validation_report,
+)
+from streaming.stream_processor import NUMERIC_FEATURE_COLUMNS, SILVER_TABLE
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -39,8 +45,18 @@ TIMESTAMP_COLUMNS = (
 )
 
 
-def load_silver_data(silver_path: Path = SILVER_PATH) -> pd.DataFrame:
-    """Load Silver Parquet files without modifying the source data."""
+def load_silver_data(
+    silver_path: Path = SILVER_PATH,
+    source: str = "local",
+    table_name: str = SILVER_TABLE,
+) -> pd.DataFrame:
+    """Load Silver Parquet or Iceberg records without modifying source data."""
+    if source == "iceberg":
+        exists, dataframe = load_iceberg_table(table_name, columns=SILVER_COLUMNS)
+        if not exists or dataframe.empty:
+            return pd.DataFrame(columns=SILVER_COLUMNS)
+        return normalize_timestamp_columns(dataframe, TIMESTAMP_COLUMNS)
+
     frames = []
     empty_frame = None
 
@@ -225,15 +241,37 @@ def validate_silver_dataframe(
 def validate_silver(
     silver_path: Path = SILVER_PATH,
     report_path: Path = REPORT_PATH,
+    source: str = "local",
+    table_name: str = SILVER_TABLE,
 ) -> bool:
-    """Validate the NiFi Silver Parquet output and save its report."""
+    """Validate Silver Parquet or Iceberg output and save its report."""
     return validate_silver_dataframe(
-        load_silver_data(silver_path),
+        load_silver_data(silver_path, source=source, table_name=table_name),
         report_path=report_path,
     )
 
 
-if __name__ == "__main__":
-    if not validate_silver():
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Validate Silver layer data")
+    parser.add_argument(
+        "--source",
+        choices=("local", "iceberg"),
+        default="local",
+    )
+    parser.add_argument("--path", type=Path, default=SILVER_PATH)
+    parser.add_argument("--table", default=SILVER_TABLE)
+    parser.add_argument("--report", type=Path, default=REPORT_PATH)
+    args = parser.parse_args()
+
+    if not validate_silver(
+        silver_path=args.path,
+        report_path=args.report,
+        source=args.source,
+        table_name=args.table,
+    ):
         raise SystemExit(1)
-    print(f"Silver validation passed. Report: {REPORT_PATH}")
+    print(f"Silver validation passed. Report: {args.report}")
+
+
+if __name__ == "__main__":
+    main()
