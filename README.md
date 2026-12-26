@@ -40,6 +40,20 @@ les entrées, vérifie que NiFi publie des événements, lance Spark sur le topi
 `nifi-network-events`, valide les couches de données et publie l’instantané
 consommé par Streamlit.
 
+## Aperçu visuel
+
+### Architecture globale
+
+![Architecture SOC-STREAM — composants et flux](docs/rapport_assets/architecture_soc_stream.png)
+
+### Pipeline de données Medallion
+
+![Pipeline NiFi, Kafka, Spark et couches Medallion](docs/rapport_assets/pipeline_medallion.png)
+
+### Résultats du modèle de machine learning
+
+![Métriques Spark MLlib sur le jeu de test CIC-IDS2017](docs/rapport_assets/ml_metrics.png)
+
 ## Composants
 
 | Composant | Responsabilité |
