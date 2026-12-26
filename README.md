@@ -46,7 +46,6 @@ consommé par Streamlit.
 
 ![Architecture SOC-STREAM — composants et flux](docs/rapport_assets/architecture_soc_stream.png)
 
-### Architecture Docker détaillée
 
 ![Architecture SOC-STREAM avec les services Docker](docs/rapport_assets/architecture_soc_stream_docker_white.png)
 
